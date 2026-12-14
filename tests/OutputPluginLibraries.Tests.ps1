@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'test-helpers.ps1')
 . (Join-Path $PSScriptRoot '..\scripts\common.ps1')
 
-Test-Case 'output plugin GUC support follows the patched PostgreSQL minor thresholds' {
+Test-Case 'output plugin GUC support follows patched minors and future PostgreSQL majors' {
     Assert-False (Test-PgLogicalOutputPluginGucSupported -PgMajor 14 -PgMinor 23)
     Assert-True (Test-PgLogicalOutputPluginGucSupported -PgMajor 14 -PgMinor 24)
     Assert-False (Test-PgLogicalOutputPluginGucSupported -PgMajor 15 -PgMinor 18)
@@ -20,6 +20,8 @@ Test-Case 'output plugin GUC support follows the patched PostgreSQL minor thresh
     Assert-True (Test-PgLogicalOutputPluginGucSupported -PgMajor 17 -PgMinor 11)
     Assert-False (Test-PgLogicalOutputPluginGucSupported -PgMajor 18 -PgMinor 5)
     Assert-True (Test-PgLogicalOutputPluginGucSupported -PgMajor 18 -PgMinor 6)
+    Assert-True (Test-PgLogicalOutputPluginGucSupported -PgMajor 19 -PgMinor 0)
+    Assert-True (Test-PgLogicalOutputPluginGucSupported -PgMajor 20 -PgMinor 0)
 }
 
 $script:NativeCalls = @()

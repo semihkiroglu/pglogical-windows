@@ -1517,6 +1517,8 @@ function Test-PgLogicalOutputPluginGucSupported {
         17 = 11
         18 = 6
     }
+    # PostgreSQL 19+ ships this GUC from its first minor; older branches need backport thresholds.
+    if ($PgMajor -ge 19) { return $true }
     return $minimumMinor.ContainsKey($PgMajor) -and $PgMinor -ge [int]$minimumMinor[$PgMajor]
 }
 

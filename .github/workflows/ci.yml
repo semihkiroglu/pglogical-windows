@@ -3,9 +3,9 @@
 #
 # A scope-aware change detector decides which PostgreSQL versions to build:
 # core changes (CMake, source, patches, build/test/install scripts) trigger
-# the full 14-18 matrix; other build-relevant changes (CI YAML, workflow
-# config) build only PG 18. Documentation-only changes skip the build
-# entirely, keeping the fast path fast.
+# the full configured matrix; other build-relevant changes (CI YAML, workflow
+# config) build only the latest configured major. Documentation-only changes
+# skip the build entirely, keeping the fast path fast.
 
 name: ci
 
@@ -128,9 +128,11 @@ jobs:
         id: diff
         shell: bash
         run: |
+          PG_MAJORS=$(jq -c '.postgresqlMajors' .github/pg-versions.json)
+          LATEST_PG_MAJOR=$(jq -r '[.postgresqlMajors[] | tonumber] | max' .github/pg-versions.json)
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "build=true" >> "$GITHUB_OUTPUT"
-            echo 'pgMajors=["14","15","16","17","18"]' >> "$GITHUB_OUTPUT"
+            echo "pgMajors=$PG_MAJORS" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if [ "${{ github.event_name }}" = "pull_request" ]; then
@@ -140,20 +142,20 @@ jobs:
           fi
           if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
             echo "build=true" >> "$GITHUB_OUTPUT"
-            echo 'pgMajors=["14","15","16","17","18"]' >> "$GITHUB_OUTPUT"
+            echo "pgMajors=$PG_MAJORS" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           CHANGED=$(git diff --name-only "$BASE"...HEAD | grep -vE '(^README\.md$|^BUILDING\.md$|^RELEASING\.md$|^SECURITY\.md$|^THIRD_PARTY_NOTICES\.md$|^CONTRIBUTING\.md$|^SUPPORT\.md$|^LICENSE$|^FUNDING\.yml$|^\.github/(dependabot\.yml|release-body-template\.md|ISSUE_TEMPLATE/.*|pull_request_template\.md|FUNDING\.yml)$)' || true)
           if [ -n "$CHANGED" ]; then
             echo "build=true" >> "$GITHUB_OUTPUT"
             if echo "$CHANGED" | grep -qE '^(CMakeLists\.txt|cmake/.*|patches/.*|src/.*|scripts/(Build-PgLogical|Test-PgLogical|Package-PgLogical|Install-PostgreSql|common)\.ps1)$'; then
-              echo 'pgMajors=["14","15","16","17","18"]' >> "$GITHUB_OUTPUT"
+              echo "pgMajors=$PG_MAJORS" >> "$GITHUB_OUTPUT"
             else
-              echo 'pgMajors=["18"]' >> "$GITHUB_OUTPUT"
+              printf 'pgMajors=["%s"]\n' "$LATEST_PG_MAJOR" >> "$GITHUB_OUTPUT"
             fi
           else
             echo "build=false" >> "$GITHUB_OUTPUT"
-            echo 'pgMajors=["18"]' >> "$GITHUB_OUTPUT"
+            printf 'pgMajors=["%s"]\n' "$LATEST_PG_MAJOR" >> "$GITHUB_OUTPUT"
           fi
 
   build-smoke:

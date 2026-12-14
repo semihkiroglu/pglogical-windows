@@ -12,6 +12,7 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $compat = Get-Content -LiteralPath (Join-Path $repoRoot '.github/workflows/compatibility-smoke.yml') -Raw
 $watch = Get-Content -LiteralPath (Join-Path $repoRoot '.github/workflows/upstream-watch.yml') -Raw
 $release = Get-Content -LiteralPath (Join-Path $repoRoot '.github/workflows/release.yml') -Raw
+$ci = Get-Content -LiteralPath (Join-Path $repoRoot '.github/workflows/ci.yml') -Raw
 $prepare = Get-Content -LiteralPath (Join-Path $repoRoot 'scripts/Prepare-UnifiedReleaseAssets.ps1') -Raw
 $releaseBody = Get-Content -LiteralPath (Join-Path $repoRoot '.github/release-body-template.md') -Raw
 
@@ -68,6 +69,14 @@ Test-Case 'Compatibility workflow exposes force, failure classes, and unified di
 Test-Case 'Upstream watcher reacts to a merged PostgreSQL matrix change' {
     Assert-True ($watch -match "push:\s+paths:\s+- '\.github/pg-versions\.json'")
     Assert-True ($watch -match 'Get-UpstreamReleases\.ps1')
+}
+
+Test-Case 'CI build matrix follows configured PostgreSQL majors' {
+    Assert-True ($ci -match 'PG_MAJORS=\$\(jq -c')
+    Assert-True ($ci -match 'LATEST_PG_MAJOR=\$\(jq -r')
+    Assert-True ($ci -match 'pgMajors=\$PG_MAJORS')
+    Assert-True ($ci -match 'pgMajors=\["%s"\]')
+    Assert-False ($ci -match 'pgMajors=\["(?:14|15|16|17|18)"\]')
 }
 
 Test-Case 'Release workflow accepts the targeted rebuild marker' {
